@@ -17,8 +17,8 @@ model = RecurrentPPO(
 
 # 3. Uruchomienie uczenia (np. na 150 tysięcy kroków symulacji)
 print("Rozpoczynam uczenie hybrydy LSTM + RL...")
-model.learn(total_timesteps=150000)
+model.learn(total_timesteps=2000000)
 
 # 4. Zapisanie wyszkolonego "mózgu" satelity
-model.save("satellite_lstm_pilot")
+model.save("satellite_lstm_pilot2000000")
 print("Model zapisany!")

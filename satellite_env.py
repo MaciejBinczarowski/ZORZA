@@ -99,6 +99,12 @@ class SpaceDebrisAvoidanceEnv(gym.Env):
         dv = np.clip(action, -self.max_dv, self.max_dv)
         self.sat_vel += dv
         
+        # --- ZABEZPIECZENIE PRZED LAWINOWYM PRZYSPIESZANIEM ---
+        # Ograniczamy prędkość bezwzględną satelity, aby zapobiec ucieczce w głęboki kosmos
+        self.sat_vel[0] = np.clip(self.sat_vel[0], 5.0, 25.0)    # Oś X (nominalnie 15 m/s)
+        self.sat_vel[1] = np.clip(self.sat_vel[1], -10.0, 10.0)  # Oś Y (uniki boczne)
+        self.sat_vel[2] = np.clip(self.sat_vel[2], -10.0, 10.0)  # Oś Z (uniki góra/dół)
+        
         # --- FIZYKA W UKŁADZIE WZGLĘDNYM (Satelita stoi w 0,0,0) ---
         # Skoro satelita zmienił prędkość o `dv`, to z jego perspektywy 
         # wszystkie obiekty zmieniają prędkość o `-dv`
@@ -130,25 +136,44 @@ class SpaceDebrisAvoidanceEnv(gym.Env):
                 collided = True
                 break
                 
-        # --- NAGRODY I ZAKOŃCZENIE KROKU ---
+        # --- NAGRODY I ZAKOŃCZENIE KROKU (KORYTARZ I TRAJEKTORIA) ---
         dist_to_target = np.linalg.norm(self.target_pos)
         
         terminated = False
         truncated = False
-        reward = -0.2 # Krokowa kara za zużycie paliwa/czasu
+        reward = -0.1  # Kara bazowa za upływ czasu
         
-        # Nagroda za postęp w locie do celu
-        reward += (self.prev_dist_to_target - dist_to_target) * 0.5
+        # 1. KOTWICA PRĘDKOŚCI NOMINALNEJ (Oś X)
+        nominal_speed_x = 15.0
+        speed_deviation = abs(self.sat_vel[0] - nominal_speed_x)
+        reward -= speed_deviation * 0.05  # Zmniejszono mnożnik z 0.4 na 0.05 (stabilizacja straty)
+        
+        # 2. POWRÓT NA TRAJEKTORIĘ (Oś Y i Z)
+        # Każda wartość różna od zera oznacza dewiację z optymalnej osi dolotu
+        lateral_deviation = np.linalg.norm(self.target_pos[1:])
+        reward -= lateral_deviation * 0.02  # Zmniejszono mnożnik z 0.3 na 0.02 (elastyczna smycz)
+        
+        # 3. NAGRODA ZA POSTĘP GEOMETRYCZNY (Zmniejszony wpływ, by nie prowokować pędu)
+        reward += (self.prev_dist_to_target - dist_to_target) * 0.1
         self.prev_dist_to_target = dist_to_target
         
+        # 4. WARUNKI ZAKOŃCZENIA MISJI
         if collided:
-            reward = -2000.0 # Ogromna kara za zderzenie
+            reward = -1000.0  # Kara za zderzenie
             terminated = True
+            
         elif dist_to_target < 15.0:
-            reward = 1000.0 # Wielka nagroda za sukces
+            # Sukces przyznajemy tylko, jeśli satelita doleciał i nie leci jak szalony
+            current_speed = np.linalg.norm(self.sat_vel)
+            if current_speed < 18.0:  # Dajemy małą tolerancję wokół naszych 15 m/s
+                reward = 1000.0
+                print("🏆 SUKCES: Dokowanie z zachowaniem bezpiecznej trajektorii i prędkości!")
+            else:
+                reward = -500.0  # Kara za przestrzelenie stacji z brawurą
+                print("💥 PORAŻKA: Satelita przeleciał obok stacji za szybko!")
             terminated = True
+            
         elif self.current_step >= self.max_steps:
             truncated = True
             
         return self._get_obs(), reward, terminated, truncated, {}
-    
