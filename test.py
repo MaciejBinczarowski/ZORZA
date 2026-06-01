@@ -9,7 +9,7 @@ from satellite_env import SpaceDebrisAvoidanceEnv
 env = SpaceDebrisAvoidanceEnv()
 
 # 3. Wczytujemy wyuczony model (podaj nazwę pliku BEZ rozszerzenia .zip)
-model = RecurrentPPO.load("satellite_lstm_pilot")
+model = RecurrentPPO.load("satellite_docking_recurrent_ppo_final")  # Podmień na swoją nazwę modelu
 
 # 4. Resetujemy kosmos na start misji
 obs, info = env.reset()

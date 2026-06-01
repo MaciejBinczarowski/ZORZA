@@ -12,7 +12,7 @@ env = SpaceDebrisAvoidanceEnv()
 # 2. ŚCIEŻKA DO MODELU
 # UWAGA: Sprawdź w folderze dokładną nazwę pliku. Jeśli zapisałeś go ze znacznikiem czasu, 
 # wpisz pełną nazwę (Stable-Baselines3 automatycznie wie, że chodzi o .zip).
-MODEL_NAME = "satellite_lstm_pilot" 
+MODEL_NAME = "satellite_docking_recurrent_ppo_final"  # Podmień na swoją nazwę modelu (bez .zip)
 
 try:
     model = PPO.load(MODEL_NAME)
