@@ -5,7 +5,7 @@ from sb3_contrib import RecurrentPPO
 from satellite_env import SatelliteDockingEnv
 
 env = SatelliteDockingEnv()
-model = RecurrentPPO.load("satellite_docking_recurrent_ppo_final", env=env)
+model = RecurrentPPO.load("satellite_docking_recurrent_ppo_v2_final", env=env)
 
 print("⏳ Szukam udanego epizodu do zwizualizowania trajektorii...")
 
@@ -32,7 +32,7 @@ while True:
         
     # Sprawdzamy, czy ten epizod zakończył się sukcesem
     dist_to_target = np.linalg.norm(env.target_pos - env.sat_pos)
-    if dist_to_target < 15.0:
+    if dist_to_target < 15.:
         print("🎯 Znaleziono sukces! Zapisuję dane trajektorii i pozycje śmieci...")
         
         # Zapisujemy dane do plików tekstowych numpy
